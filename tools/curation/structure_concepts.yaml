@@ -1,0 +1,779 @@
+# ProteinQuiz structure-level concepts: classes, architectures, folds, domains.
+#
+# Each concept names ONE machine-checkable criterion; the pipeline derives everything
+# structural (representatives, chains, residue segments) from the databases:
+#   scope_class: <letter>          SCOPe 2.08 class (a, b, c, d)
+#   cath_architecture: "<C.A>"     CATH v4.4 architecture code
+#   scope_fold: "<sccs>"           SCOPe 2.08 fold; expected_name must equal the SCOPe description
+#   pfam: [PFxxxxx, ...]           Pfam families (SIFTS mapping); expected_names must equal the
+#                                  Pfam short names, in the same order
+#   restrict_to: [sccs, ...]       SCOPe concepts: only domains whose sccs starts with one of these
+#                                  (canonical members; e.g. globins proper, not alpha-helical ferredoxins)
+#   forbid_metals: [ZN]            a representative with such an ion is rejected
+#   metals: [ZN|CA]                ions kept in the shown structure (within 3 A); every other
+#                                  ion (e.g. Na+/K+ from crystallisation buffers) is removed
+#   repeat: {min_copies, max_gap}  for repeat domains: the shown region spans >= min_copies Pfam
+#                                  hits on one chain, neighbouring hits <= max_gap residues apart
+# The text fields are author drafts (text_status) until a person has reviewed them; the app
+# shows that status. Difficulty: 1 beginner, 2 intermediate, 3 advanced, 4 expert.
+#
+# Concepts deliberately NOT included as fold questions (reasons in docs/SCIENTIFIC_VALIDATION.md):
+#   Greek key  - a topology motif present in many folds (Ig-like, gamma-crystallin, ...): a
+#                structure shown for "Greek key" would also be a correct answer for its fold.
+#   LOV        - a PAS subfamily without its own Pfam family; needs a separate criterion.
+
+dataset_version: "0.1.0"
+text_status: author_draft
+
+confusable_manual:
+  - {a: fold_rossmann, b: fold_flavodoxin_like, reason: "both CATH 3.40.50 three-layer a/b/a sandwiches with parallel sheets; distinguished only by strand order"}
+  - {a: fold_rossmann, b: fold_p_loop_ntpase, reason: "both CATH 3.40.50-type a/b/a sandwiches with a central parallel sheet"}
+  - {a: fold_flavodoxin_like, b: fold_p_loop_ntpase, reason: "both a/b/a sandwiches with a parallel sheet"}
+  - {a: fold_sh3_like_barrel, b: fold_ob, reason: "small five/six-stranded barrels, hard to tell apart by eye"}
+  - {a: dom_c1, b: dom_phd, reason: "small cysteine-rich two-zinc domains"}
+  - {a: dom_c1, b: dom_fyve, reason: "small cysteine-rich two-zinc domains"}
+  - {a: fold_ankyrin, b: fold_alpha_alpha_superhelix, reason: "both elongated helical repeat arrays"}
+  - {a: fold_three_helical_dna, b: fold_lambda_repressor, reason: "both small helical HTH-containing DNA-binding bundles"}
+  - {a: fold_sam_mtase, b: fold_rossmann, reason: "Rossmann-like a/b/a sandwiches"}
+  - {a: fold_ab_hydrolase, b: fold_rossmann, reason: "a/b/a sandwiches with mainly parallel sheets"}
+  - {a: fold_ab_hydrolase, b: fold_sam_mtase, reason: "a/b/a sandwiches with mainly parallel sheets"}
+  - {a: fold_thioredoxin, b: fold_flavodoxin_like, reason: "small a/b sandwiches"}
+  - {a: fold_ferritin_like, b: fold_four_helix_bundle, reason: "both four-helix up-and-down bundles"}
+  - {a: fold_cona_like, b: fold_galactose_binding_like, reason: "both jelly-roll beta sandwiches"}
+  - {a: fold_cona_like, b: fold_jelly_roll_capsid, reason: "both jelly-roll beta sandwiches"}
+  - {a: fold_galactose_binding_like, b: fold_jelly_roll_capsid, reason: "both jelly-roll beta sandwiches"}
+  - {a: fold_cupredoxin, b: fold_ig_like, reason: "Greek-key beta sandwiches"}
+  - {a: fold_pk_like, b: fold_trypsin_like, reason: "both bilobal; kept apart to be safe"}
+  - {a: dom_myb, b: dom_homeodomain, reason: "three-helix DNA-binding domains"}
+  - {a: dom_ubiquitin, b: dom_ras, reason: "kept apart to be safe: small mixed a/b domains"}
+  - {a: dom_spectrin, b: dom_cyclin, reason: "all-helical bundles"}
+  - {a: dom_tpr, b: dom_heat, reason: "helical repeat solenoids"}
+  - {a: dom_tpr, b: dom_arm, reason: "helical repeat solenoids"}
+  - {a: dom_egf, b: dom_sushi, reason: "small disulfide-rich modules"}
+  - {a: dom_egf, b: dom_kringle, reason: "small disulfide-rich modules"}
+  - {a: dom_cadherin, b: dom_fn3, reason: "Ig-like Greek-key sandwiches"}
+  - {a: dom_cadherin, b: dom_ig_v, reason: "Ig-like Greek-key sandwiches"}
+  - {a: motif_ef_hand, b: motif_hlh, reason: "both helix-loop-helix units"}
+  - {a: motif_ef_hand, b: motif_hhh, reason: "both two helices joined by a loop"}
+  - {a: arch_alpha_beta_barrel, b: arch_beta_barrel, reason: "both barrels"}
+  - {a: arch_beta_sandwich, b: arch_two_layer_sandwich, reason: "both 'sandwich' architectures"}
+  - {a: arch_beta_sandwich, b: arch_three_layer_sandwich, reason: "both 'sandwich' architectures"}
+  - {a: motif_hhh, b: motif_hlh, reason: "both two helices joined by a short connection"}
+  - {a: arch_alpha_horseshoe, b: arch_up_down_bundle, reason: "helical repeat arrays can look like up-down bundles"}
+
+concepts:
+# ---------------------------------------------------------------- classes
+- id: class_all_alpha
+  name: All-alpha protein (class)
+  type: class
+  criterion: {scope_class: a, expected_name: "All alpha proteins", restrict_to: ["a.1.1.2", "a.24"]}
+  difficulty: 1
+  description: "Structural class in which the domain core is built from alpha helices; beta strands are absent or marginal."
+  features: ["Only helices form the core", "Helices pack as bundles, layers or superhelices"]
+- id: class_all_beta
+  name: All-beta protein (class)
+  type: class
+  criterion: {scope_class: b, expected_name: "All beta proteins", restrict_to: ["b.1.1", "b.69", "b.42", "b.60.1.1"]}
+  difficulty: 1
+  description: "Structural class in which the domain core is built from beta sheets; helices are absent or peripheral."
+  features: ["Sheets form sandwiches, barrels, propellers or helices", "Few or no core helices"]
+- id: class_alpha_slash_beta
+  name: Alpha/beta protein (class)
+  type: class
+  criterion: {scope_class: c, expected_name: "Alpha and beta proteins (a/b)", restrict_to: ["c.1", "c.2", "c.23"]}
+  difficulty: 2
+  description: "Class with mainly parallel beta sheets in which helices and strands alternate along the chain (beta-alpha-beta units)."
+  features: ["Mostly parallel strands", "Alternating helix and strand segments"]
+- id: class_alpha_plus_beta
+  name: Alpha+beta protein (class)
+  type: class
+  criterion: {scope_class: d, expected_name: "Alpha and beta proteins (a+b)", restrict_to: ["d.15.1", "d.58"]}
+  difficulty: 2
+  description: "Class in which helices and mainly antiparallel strands occur in largely separate regions of the chain."
+  features: ["Mostly antiparallel strands", "Helical and strand regions segregated"]
+
+# ---------------------------------------------------------------- architectures (CATH)
+- id: arch_beta_barrel
+  name: Beta barrel (architecture)
+  type: architecture
+  criterion: {cath_architecture: "2.40", expected_name: "Beta Barrel"}
+  difficulty: 2
+  description: "A beta sheet that closes on itself so that the first strand hydrogen-bonds to the last, forming a cylinder."
+  features: ["Closed sheet", "Hydrophobic core or channel inside the cylinder"]
+- id: arch_beta_sandwich
+  name: Beta sandwich (architecture)
+  type: architecture
+  criterion: {cath_architecture: "2.60", expected_name: "Sandwich"}
+  difficulty: 2
+  description: "Two beta sheets packed face to face with a hydrophobic core between them."
+  features: ["Two separate sheets", "Sheets packed against each other, not closed into a barrel"]
+- id: arch_orthogonal_bundle
+  name: Orthogonal helix bundle (architecture)
+  type: architecture
+  criterion: {cath_architecture: "1.10", expected_name: "Orthogonal Bundle"}
+  difficulty: 3
+  description: "Mainly-alpha architecture (CATH class 1) in which helices pack at large, roughly perpendicular angles; short strands can occur."
+  features: ["Mainly helices", "Helices cross at large angles"]
+- id: arch_up_down_bundle
+  name: Up-down helix bundle (architecture)
+  type: architecture
+  criterion: {cath_architecture: "1.20", expected_name: "Up-down Bundle"}
+  difficulty: 2
+  description: "Mainly-alpha architecture in which consecutive helices run antiparallel, side by side, along a common axis."
+  features: ["Helices roughly parallel to one axis", "Consecutive helices antiparallel"]
+- id: arch_alpha_horseshoe
+  name: Alpha horseshoe (architecture)
+  type: architecture
+  criterion: {cath_architecture: "1.25", expected_name: "Alpha Horseshoe"}
+  difficulty: 3
+  description: "Mainly-alpha architecture of repeated helical units stacked into a curved, horseshoe-like solenoid."
+  features: ["Repeated helical units", "Curved elongated shape"]
+- id: arch_alpha_beta_barrel
+  name: Alpha-beta barrel (architecture)
+  type: architecture
+  criterion: {cath_architecture: "3.20", expected_name: "Alpha-Beta Barrel"}
+  difficulty: 2
+  description: "Alpha-beta architecture with a closed parallel beta barrel surrounded by helices (includes TIM barrels)."
+  features: ["Closed parallel barrel inside", "Helices outside"]
+- id: arch_two_layer_sandwich
+  name: Two-layer alpha-beta sandwich (architecture)
+  type: architecture
+  criterion: {cath_architecture: "3.30", expected_name: "2-Layer Sandwich"}
+  difficulty: 3
+  description: "Alpha-beta architecture with one beta sheet covered by helices on one face only."
+  features: ["One sheet", "Helices on one face"]
+- id: arch_three_layer_sandwich
+  name: Three-layer (alpha-beta-alpha) sandwich (architecture)
+  type: architecture
+  criterion: {cath_architecture: "3.40", expected_name: "3-Layer(aba) Sandwich"}
+  difficulty: 2
+  description: "Alpha-beta architecture with a central beta sheet covered by helices on both faces (includes Rossmann-like domains)."
+  features: ["Central sheet", "Helices on both faces"]
+
+# ---------------------------------------------------------------- folds (SCOPe 2.08)
+- id: fold_globin
+  name: Globin fold
+  synonyms: ["Globin-like fold"]
+  type: fold
+  criterion: {scope_fold: a.1, expected_name: "Globin-like", restrict_to: ["a.1.1.2"]}
+  difficulty: 1
+  description: "All-alpha fold of about six to eight helices arranged in a 'three-on-three' helical sandwich that forms a pocket for haem in globins."
+  features: ["About 6-8 helices (A-H in myoglobin)", "Helices cross each other in two layers", "Haem pocket in classical globins"]
+  function_note: "The fold occurs in oxygen-binding globins and in proteins without haem; the fold alone does not imply oxygen transport."
+- id: fold_four_helix_bundle
+  name: Four-helix bundle (up-and-down)
+  type: fold
+  criterion: {scope_fold: a.24, expected_name: "Four-helical up-and-down bundle"}
+  difficulty: 1
+  description: "Four roughly antiparallel helices connected by short loops and packed around a central hydrophobic core."
+  features: ["Four long helices", "Neighbouring helices antiparallel (up-and-down)", "Short connecting loops"]
+- id: fold_tim_barrel
+  name: TIM barrel
+  synonyms: ["(beta/alpha)8 barrel", "TIM beta/alpha-barrel"]
+  type: fold
+  criterion: {scope_fold: c.1, expected_name: "TIM beta/alpha-barrel"}
+  difficulty: 1
+  description: "Eight parallel beta strands form an inner barrel surrounded by eight helices; strands and helices alternate along the chain."
+  features: ["Eight parallel strands inside", "Eight helices outside", "Active sites usually at the C-terminal ends of the strands"]
+  function_note: "Named after triosephosphate isomerase; found in many unrelated enzyme families."
+- id: fold_rossmann
+  name: Rossmann fold
+  synonyms: ["NAD(P)-binding Rossmann-fold domain"]
+  type: fold
+  criterion: {scope_fold: c.2, expected_name: "NAD(P)-binding Rossmann-fold domains"}
+  difficulty: 2
+  description: "Three-layer alpha/beta/alpha sandwich with a central parallel sheet (strand order 321456) that binds a nucleotide cofactor."
+  features: ["Central parallel sheet of usually six strands", "Strand order 321456", "Helices on both faces", "Gly-rich loop after the first strand binds the dinucleotide"]
+- id: fold_flavodoxin_like
+  name: Flavodoxin-like fold
+  type: fold
+  criterion: {scope_fold: c.23, expected_name: "Flavodoxin-like"}
+  difficulty: 3
+  description: "Three-layer alpha/beta/alpha sandwich with a five-stranded parallel sheet in the order 21345."
+  features: ["Five parallel strands", "Strand order 21345", "Helices on both faces of the sheet"]
+- id: fold_ig_like
+  name: Immunoglobulin-like beta sandwich
+  synonyms: ["Ig-like fold"]
+  type: fold
+  criterion: {scope_fold: b.1, expected_name: "Immunoglobulin-like beta-sandwich", restrict_to: ["b.1.1"]}
+  difficulty: 1
+  description: "Beta sandwich of seven to nine antiparallel strands in two sheets with a Greek-key topology."
+  features: ["Two antiparallel sheets", "7-9 strands", "Greek-key connection between the sheets"]
+- id: fold_ob
+  name: OB fold
+  synonyms: ["Oligonucleotide/oligosaccharide-binding fold"]
+  type: fold
+  criterion: {scope_fold: b.40, expected_name: "OB-fold"}
+  difficulty: 3
+  description: "Five-stranded closed or partly open beta barrel, often with a helix between the third and fourth strands; frequently binds nucleic acids or oligosaccharides."
+  features: ["Five-stranded barrel", "Helix often capping one end of the barrel"]
+- id: fold_ferredoxin_like
+  name: Ferredoxin-like fold
+  synonyms: ["Alpha+beta sandwich with antiparallel beta-sheet (beta-alpha-beta)x2"]
+  type: fold
+  criterion: {scope_fold: d.58, expected_name: "Ferredoxin-like"}
+  difficulty: 2
+  description: "Alpha+beta fold with a beta-alpha-beta-beta-alpha-beta topology: an antiparallel four-stranded sheet packed against two helices."
+  features: ["Four antiparallel strands, order 4132", "Two helices on one face of the sheet"]
+- id: fold_beta_grasp
+  name: Beta-grasp (ubiquitin-like) fold
+  synonyms: ["Ubiquitin-like fold"]
+  type: fold
+  criterion: {scope_fold: d.15, expected_name: "beta-Grasp (ubiquitin-like)", restrict_to: ["d.15.1"]}
+  difficulty: 2
+  description: "A mixed beta sheet that 'grasps' a single helix packed diagonally across it; ubiquitin is the prototype."
+  features: ["Mixed sheet of 4-5 strands", "One helix packed across the sheet", "Compact, about 70-80 residues in ubiquitin"]
+- id: fold_propeller_7
+  name: Seven-bladed beta propeller
+  type: fold
+  criterion: {scope_fold: b.69, expected_name: "7-bladed beta-propeller"}
+  difficulty: 2
+  description: "Seven four-stranded antiparallel sheets ('blades') arranged radially around a central channel."
+  features: ["Seven blades", "Each blade a four-stranded antiparallel sheet", "Central channel along the pseudo-symmetry axis"]
+- id: fold_propeller_6
+  name: Six-bladed beta propeller
+  type: fold
+  criterion: {scope_fold: b.68, expected_name: "6-bladed beta-propeller"}
+  difficulty: 3
+  description: "Six four-stranded antiparallel blades arranged radially around a central channel."
+  features: ["Six blades", "Each blade a four-stranded antiparallel sheet"]
+- id: fold_beta_helix_rh
+  name: Right-handed beta helix
+  synonyms: ["Single-stranded right-handed beta-helix"]
+  type: fold
+  criterion: {scope_fold: b.80, expected_name: "Single-stranded right-handed beta-helix"}
+  difficulty: 3
+  description: "The chain coils into a right-handed solenoid; each turn contributes strands to three (or two) parallel sheets running along the helix axis."
+  features: ["Parallel sheets along a long axis", "Repeating coils of about 22 residues", "Right-handed coiling"]
+- id: fold_lrr
+  name: Leucine-rich repeat (LRR) solenoid
+  synonyms: ["Right-handed beta-alpha superhelix"]
+  type: fold
+  criterion: {scope_fold: c.10, expected_name: "Leucine-rich repeat, LRR (right-handed beta-alpha superhelix)"}
+  difficulty: 2
+  description: "Tandem repeats of 20-30 residues form a curved solenoid ('horseshoe') with a parallel beta sheet on the concave face and helices or loops on the convex face."
+  features: ["Horseshoe shape", "Parallel sheet lines the concave face", "Helices on the convex face"]
+- id: fold_ankyrin
+  name: Ankyrin repeat array
+  synonyms: ["beta-hairpin-alpha-hairpin repeat"]
+  type: fold
+  criterion: {scope_fold: d.211, expected_name: "beta-hairpin-alpha-hairpin repeat"}
+  difficulty: 2
+  description: "Stacked repeats of about 33 residues, each a helix-loop-helix with a beta-hairpin or loop projecting at right angles, forming an elongated slightly curved array."
+  features: ["Pairs of antiparallel helices stacked side by side", "Hairpins/loops project like fingers", "About 33 residues per repeat"]
+- id: fold_alpha_alpha_superhelix
+  name: Alpha-alpha superhelix (alpha solenoid)
+  synonyms: ["Alpha solenoid"]
+  type: fold
+  criterion: {scope_fold: a.118, expected_name: "alpha-alpha superhelix"}
+  difficulty: 3
+  description: "Repeats of two or three helices (e.g. ARM, HEAT) stack into a continuous superhelix (solenoid)."
+  features: ["Only helices", "Helical repeats stacked into an elongated superhelix"]
+- id: fold_jelly_roll_capsid
+  name: Jelly roll (viral capsid type)
+  synonyms: ["Nucleoplasmin-like/VP fold"]
+  type: fold
+  criterion: {scope_fold: b.121, expected_name: "Nucleoplasmin-like/VP (viral coat and capsid proteins)", restrict_to: ["b.121.2", "b.121.4", "b.121.5", "b.121.6", "b.121.7"]}
+  difficulty: 3
+  description: "Beta sandwich of eight strands (BIDG and CHEF sheets) whose connections follow the jelly-roll topology; typical of many viral capsid proteins."
+  features: ["Two four-stranded sheets", "Jelly-roll strand connections", "Wedge shape in capsid proteins"]
+- id: fold_beta_trefoil
+  name: Beta trefoil
+  type: fold
+  criterion: {scope_fold: b.42, expected_name: "beta-Trefoil"}
+  difficulty: 3
+  description: "Twelve strands in three similar units form a six-stranded barrel capped by a triangular hairpin triplet; pseudo-threefold symmetry."
+  features: ["Pseudo-threefold symmetry", "Six-stranded barrel plus hairpin cap"]
+- id: fold_lipocalin
+  name: Lipocalin (up-and-down beta barrel)
+  type: fold
+  criterion: {scope_fold: b.60, expected_name: "Lipocalins", restrict_to: ["b.60.1.1"]}
+  difficulty: 3
+  description: "Eight-stranded antiparallel up-and-down beta barrel forming a cup-shaped ligand-binding cavity, usually followed by a C-terminal helix (lipocalins proper, SCOPe family b.60.1.1; the related fatty-acid-binding proteins have ten strands and are not used here)."
+  features: ["Eight antiparallel strands, all hairpin-connected", "Ligand cavity inside the barrel"]
+- id: fold_tm_beta_barrel
+  name: Transmembrane beta barrel
+  type: fold
+  criterion: {scope_fold: f.4, expected_name: "Transmembrane beta-barrels"}
+  difficulty: 2
+  description: "Antiparallel beta barrels that span the outer membranes of Gram-negative bacteria, mitochondria and chloroplasts, with an even number of strands."
+  features: ["Large barrel of 8-24 strands", "Hydrophobic outer surface facing the lipid"]
+- id: fold_parallel_coiled_coil
+  name: Parallel coiled coil
+  type: fold
+  criterion: {scope_fold: h.1, expected_name: "Parallel coiled-coil"}
+  difficulty: 1
+  description: "Two or more alpha helices wind around each other in a left-handed supercoil, held by a heptad repeat with hydrophobic a and d positions."
+  features: ["Long helices supercoiled together", "Heptad repeat (abcdefg) with a/d core", "Usually an oligomer of chains"]
+  display_note: "Shown as the biological assembly: a single helix of a coiled coil is not a coiled coil."
+- id: fold_collagen_triple_helix
+  name: Collagen triple helix
+  type: fold
+  criterion: {scope_fold: k.3, expected_name: "Collagen-like peptides"}
+  difficulty: 2
+  description: "Three left-handed polyproline-II-like chains wind into a right-handed triple helix; every third residue is glycine (Gly-X-Y repeat)."
+  features: ["Three chains", "Gly at every third position packs at the centre", "Rich in Pro and hydroxyproline"]
+  display_note: "Representatives are collagen-model peptides (SCOPe class k, designed); all three chains are shown."
+- id: fold_sh3_like_barrel
+  name: SH3-like barrel
+  type: fold
+  criterion: {scope_fold: b.34, expected_name: "SH3-like barrel"}
+  difficulty: 3
+  description: "Small partly open barrel of five or six antiparallel strands arranged as two orthogonal sheets."
+  features: ["Five or six strands", "Two packed orthogonal sheets", "About 60 residues"]
+- id: fold_p_loop_ntpase
+  name: P-loop NTPase fold
+  type: fold
+  criterion: {scope_fold: c.37, expected_name: "P-loop containing nucleoside triphosphate hydrolases"}
+  difficulty: 3
+  description: "Three-layer alpha/beta/alpha sandwich with a mainly parallel sheet; the Walker A (P-loop) between the first strand and helix binds the nucleotide phosphates."
+  features: ["Mostly parallel central sheet", "P-loop after strand 1"]
+
+# ---------------------------------------------------------------- domains (Pfam)
+- id: dom_sh2
+  name: SH2 domain
+  synonyms: ["Src homology 2 domain"]
+  type: domain
+  criterion: {pfam: [PF00017], expected_names: [SH2]}
+  difficulty: 1
+  description: "About 100 residues; a central antiparallel beta sheet flanked by two helices. Binds phosphotyrosine-containing peptides."
+  features: ["Central sheet between two helices (alpha-beta-alpha sandwich)", "Phosphotyrosine pocket with a conserved Arg"]
+  function_note: "Phosphotyrosine-dependent signalling; specificity from residues C-terminal to the pTyr."
+- id: dom_sh3
+  name: SH3 domain
+  synonyms: ["Src homology 3 domain"]
+  type: domain
+  criterion: {pfam: [PF00018], expected_names: [SH3_1]}
+  difficulty: 1
+  description: "About 60 residues forming a compact beta barrel of five or six strands; binds proline-rich peptides (PxxP)."
+  features: ["Five-six strand barrel", "RT and n-Src loops", "Aromatic surface binding a polyproline II helix"]
+- id: dom_kinase
+  name: Protein kinase catalytic domain
+  synonyms: ["SH1 domain (tyrosine kinases)", "Kinase domain"]
+  type: domain
+  criterion: {pfam: [PF00069], expected_names: [Pkinase]}
+  difficulty: 1
+  description: "About 250-300 residues in two lobes: a mainly beta N-lobe and a mainly helical C-lobe, with ATP bound in the cleft between them."
+  features: ["Bilobal", "Glycine-rich loop over ATP", "Activation loop with DFG", "Catalytic loop with HRD"]
+- id: dom_ph
+  name: PH domain
+  synonyms: ["Pleckstrin homology domain"]
+  type: domain
+  criterion: {pfam: [PF00169], expected_names: [PH]}
+  difficulty: 2
+  description: "About 100-120 residues; two nearly orthogonal antiparallel sheets forming a partly open beta sandwich closed at one end by a C-terminal helix. Many bind phosphoinositides."
+  features: ["Seven-stranded beta sandwich", "C-terminal amphipathic helix caps one end"]
+- id: dom_pdz
+  name: PDZ domain
+  type: domain
+  criterion: {pfam: [PF00595], expected_names: [PDZ]}
+  difficulty: 2
+  description: "About 80-90 residues; six beta strands and two helices. Binds C-terminal peptide motifs in a groove between strand betaB and helix alphaB."
+  features: ["Peptide binds as an extra strand", "Carboxylate-binding GLGF-type loop"]
+- id: dom_ww
+  name: WW domain
+  type: domain
+  criterion: {pfam: [PF00397], expected_names: [WW]}
+  difficulty: 2
+  description: "About 35-40 residues; a three-stranded twisted antiparallel sheet with two conserved tryptophans. Binds proline-rich motifs (e.g. PPxY)."
+  features: ["Three-stranded sheet only", "Very small", "Two conserved Trp"]
+- id: dom_px
+  name: PX domain
+  synonyms: ["Phox homology domain"]
+  type: domain
+  criterion: {pfam: [PF00787], expected_names: [PX]}
+  difficulty: 3
+  description: "About 110-130 residues; a three-stranded sheet followed by a helical subdomain with a proline-rich loop. Many bind phosphatidylinositol 3-phosphate."
+  features: ["Three-stranded N-terminal sheet", "Helical C-terminal subdomain"]
+- id: dom_fyve
+  name: FYVE zinc finger
+  type: domain
+  criterion: {pfam: [PF01363], expected_names: [FYVE]}
+  metals: [ZN]   # structural/functional ion shown with the domain
+  difficulty: 3
+  description: "About 70 residues; two zinc ions held by eight Cys/His ligands in a cross-braced arrangement; binds phosphatidylinositol 3-phosphate."
+  features: ["Two zinc sites", "Two small double-stranded sheets", "C-terminal helix"]
+- id: dom_c2
+  name: C2 domain
+  type: domain
+  criterion: {pfam: [PF00168], expected_names: [C2]}
+  metals: [CA]   # structural/functional ion shown with the domain
+  difficulty: 2
+  description: "About 130 residues; an eight-stranded antiparallel beta sandwich. Many C2 domains bind Ca2+ at loops at one end and dock to membranes."
+  features: ["Eight-stranded beta sandwich", "Ca2+-binding loops at one tip"]
+- id: dom_c1
+  name: C1 domain
+  type: domain
+  criterion: {pfam: [PF00130], expected_names: [C1_1]}
+  metals: [ZN]   # structural/functional ion shown with the domain
+  difficulty: 3
+  description: "About 50 residues; a small cysteine-rich domain with two zinc ions. Typical C1 domains bind diacylglycerol and phorbol esters."
+  features: ["Two zinc sites", "Small, few secondary-structure elements"]
+- id: dom_bromo
+  name: Bromodomain
+  type: domain
+  criterion: {pfam: [PF00439], expected_names: [Bromodomain]}
+  difficulty: 2
+  description: "About 110 residues; a left-handed bundle of four helices (Z, A, B, C) whose ZA and BC loops form a pocket for acetyl-lysine."
+  features: ["Four-helix left-handed bundle", "Acetyl-lysine pocket at one end"]
+- id: dom_chromo
+  name: Chromodomain
+  type: domain
+  criterion: {pfam: [PF00385], expected_names: [Chromo]}
+  difficulty: 3
+  description: "About 50 residues; three curved antiparallel strands packed against a C-terminal helix. Many recognise methylated lysines on histone tails."
+  features: ["Three-stranded curved sheet", "C-terminal helix", "Aromatic cage for methyl-lysine"]
+- id: dom_tudor
+  name: Tudor domain
+  type: domain
+  criterion: {pfam: [PF00567], expected_names: [TUDOR]}
+  difficulty: 4
+  description: "About 60 residues forming a barrel-like fold of four or five strands; aromatic cages bind methylated arginine or lysine."
+  features: ["SH3-like barrel", "Aromatic cage"]
+- id: dom_phd
+  name: PHD finger
+  type: domain
+  criterion: {pfam: [PF00628], expected_names: [PHD]}
+  metals: [ZN]   # structural/functional ion shown with the domain
+  difficulty: 3
+  description: "About 50-60 residues; a Cys4-His-Cys3 zinc finger binding two zinc ions in an interleaved arrangement; many read histone H3 tails."
+  features: ["Two zinc ions, interleaved ligands", "Small two-stranded sheet"]
+- id: dom_ring
+  name: RING finger
+  type: domain
+  criterion: {pfam: [PF00097], expected_names: [zf-C3HC4]}
+  metals: [ZN]   # structural/functional ion shown with the domain
+  difficulty: 2
+  description: "About 40-60 residues; two zinc ions held in a cross-brace arrangement (C3HC4). Most RING domains are E3 ubiquitin ligase modules that bind E2 enzymes."
+  features: ["Cross-brace of two zinc sites", "Central helix and short sheet"]
+- id: dom_hect
+  name: HECT domain
+  type: domain
+  criterion: {pfam: [PF00632], expected_names: [HECT]}
+  difficulty: 3
+  description: "About 350 residues in a larger N-lobe and a smaller C-lobe joined by a flexible hinge; the C-lobe carries the catalytic Cys that forms a thioester with ubiquitin."
+  features: ["Bilobal", "Catalytic Cys in the C-lobe", "Flexible hinge"]
+- id: dom_ubox
+  name: U-box
+  type: domain
+  criterion: {pfam: [PF04564], expected_names: [U-box]}
+  forbid_metals: [ZN]   # a U-box has no zinc sites; a Zn-bound hit is a RING-type domain
+  difficulty: 4
+  description: "About 70 residues; RING-like fold stabilised by hydrogen bonds and salt bridges instead of zinc; acts as an E3 ligase module."
+  features: ["RING-like structure without zinc"]
+- id: dom_homeodomain
+  name: Homeodomain
+  type: domain
+  criterion: {pfam: [PF00046], expected_names: [Homeodomain]}
+  difficulty: 1
+  description: "About 60 residues; three helices, helices 2 and 3 forming a helix-turn-helix; helix 3 binds in the DNA major groove."
+  features: ["Three helices", "Helix-turn-helix", "N-terminal arm contacts the minor groove"]
+- id: dom_ig_v
+  name: Immunoglobulin V-set domain
+  type: domain
+  criterion: {pfam: [PF07686], expected_names: [V-set]}
+  difficulty: 2
+  description: "Ig-like beta sandwich of nine strands (A, B, C, C', C'', D, E, F, G); the variable domain type of antibodies and T-cell receptors."
+  features: ["Nine strands", "C' and C'' strands extra to the C1 type", "CDR loops at one end"]
+- id: dom_fn3
+  name: Fibronectin type III domain
+  type: domain
+  criterion: {pfam: [PF00041], expected_names: [fn3]}
+  difficulty: 2
+  description: "About 90 residues; seven-stranded beta sandwich (ABE and C'CFG sheets) similar in shape to Ig domains but without a disulfide bond."
+  features: ["Seven strands", "Usually no disulfide"]
+- id: dom_death
+  name: Death domain
+  type: domain
+  criterion: {pfam: [PF00531], expected_names: [Death]}
+  difficulty: 2
+  description: "About 90 residues; six antiparallel helices in a Greek-key helical bundle; assembles signalling complexes in apoptosis and inflammation."
+  features: ["Six-helix bundle", "Death domain superfamily fold"]
+- id: dom_card
+  name: CARD
+  synonyms: ["Caspase recruitment domain"]
+  type: domain
+  criterion: {pfam: [PF00619], expected_names: [CARD]}
+  difficulty: 3
+  description: "Death-domain-superfamily six-helix bundle; helix 1 is often broken or kinked."
+  features: ["Six-helix bundle", "Kinked or split helix 1"]
+- id: dom_ded
+  name: Death effector domain (DED)
+  type: domain
+  criterion: {pfam: [PF01335], expected_names: [DED]}
+  difficulty: 4
+  description: "Death-domain-superfamily six-helix bundle found in FADD, procaspase-8 and -10 and FLIP."
+  features: ["Six-helix bundle", "Conserved hydrophobic patch (e.g. F/L motif)"]
+- id: dom_tir
+  name: TIR domain
+  synonyms: ["Toll/interleukin-1 receptor domain"]
+  type: domain
+  criterion: {pfam: [PF01582], expected_names: [TIR]}
+  difficulty: 3
+  description: "About 150 residues; a flavodoxin-like five-stranded parallel sheet surrounded by five helices; mediates signalling in Toll-like and IL-1 receptor pathways."
+  features: ["Parallel sheet of five strands", "Helices on both sides", "BB loop"]
+- id: dom_pas
+  name: PAS domain
+  type: domain
+  criterion: {pfam: [PF00989], expected_names: [PAS]}
+  difficulty: 3
+  description: "About 100-120 residues; a five-stranded antiparallel beta sheet with several helices on one face; many bind small-molecule cofactors and act as sensors."
+  features: ["Five-stranded antiparallel sheet", "Helical connector on one face"]
+- id: dom_gaf
+  name: GAF domain
+  type: domain
+  criterion: {pfam: [PF01590], expected_names: [GAF]}
+  difficulty: 4
+  description: "About 150 residues; a six-stranded antiparallel sheet with helices on both faces; binds small ligands such as cyclic nucleotides."
+  features: ["Six-stranded antiparallel sheet", "Helices on both sides", "Ligand pocket"]
+- id: dom_sam
+  name: SAM domain
+  synonyms: ["Sterile alpha motif"]
+  type: domain
+  criterion: {pfam: [PF00536], expected_names: [SAM_1]}
+  difficulty: 3
+  description: "About 70 residues; five helices in a compact bundle; many SAM domains polymerise or bind other SAM domains."
+  features: ["Five short helices", "Compact bundle"]
+- id: dom_brct
+  name: BRCT domain
+  type: domain
+  criterion: {pfam: [PF00533], expected_names: [BRCT]}
+  difficulty: 3
+  description: "About 90-100 residues; a four-stranded parallel sheet flanked by helices; tandem BRCT pairs bind phosphopeptides in DNA-damage signalling."
+  features: ["Four parallel strands", "Helices on both faces"]
+- id: dom_fha
+  name: FHA domain
+  synonyms: ["Forkhead-associated domain"]
+  type: domain
+  criterion: {pfam: [PF00498], expected_names: [FHA]}
+  difficulty: 3
+  description: "About 100 residues; an eleven-stranded beta sandwich that binds phosphothreonine peptides through loops at one end."
+  features: ["Beta sandwich", "Phosphothreonine-binding loops"]
+- id: dom_wd40
+  name: WD40 repeat domain
+  type: repeat_domain
+  criterion: {pfam: [PF00400], expected_names: [WD40], repeat: {min_copies: 6, max_gap: 25}}
+  difficulty: 2
+  description: "Repeats of about 40 residues ending in Trp-Asp; typically seven repeats form a seven-bladed beta propeller that serves as a protein-interaction platform."
+  features: ["Usually seven blades", "Each blade four antiparallel strands"]
+- id: dom_heat
+  name: HEAT repeat domain
+  type: repeat_domain
+  criterion: {pfam: [PF02985], expected_names: [HEAT], repeat: {min_copies: 4, max_gap: 30}}
+  difficulty: 3
+  description: "Repeats of about 40 residues, each a pair of antiparallel helices; stacked repeats form a flexible alpha solenoid."
+  features: ["Helix-turn-helix repeats", "Elongated, often curved solenoid"]
+- id: dom_arm
+  name: Armadillo (ARM) repeat domain
+  type: repeat_domain
+  criterion: {pfam: [PF00514], expected_names: [Arm], repeat: {min_copies: 5, max_gap: 20}}
+  difficulty: 3
+  description: "Repeats of about 42 residues, each three helices (H1, H2, H3); stacked repeats form a right-handed superhelix with a groove that binds extended peptides."
+  features: ["Three helices per repeat", "Superhelical groove"]
+- id: dom_ank
+  name: Ankyrin repeat domain
+  type: repeat_domain
+  criterion: {pfam: [PF12796], expected_names: [Ank_2], repeat: {min_copies: 3, max_gap: 20}}
+  difficulty: 2
+  description: "Repeats of about 33 residues, each two antiparallel helices followed by a beta-hairpin loop; stacked repeats form an elongated array."
+  features: ["Helix pairs stacked in parallel", "Hairpin loops project at right angles"]
+- id: dom_ef_hand_pair
+  name: EF-hand pair domain
+  type: domain
+  criterion: {pfam: [PF13499], expected_names: [EF-hand_7]}
+  metals: [CA]   # structural/functional ion shown with the domain
+  difficulty: 2
+  description: "Two EF-hand helix-loop-helix motifs paired through a short antiparallel sheet between their loops; each loop can bind one Ca2+."
+  features: ["Four helices", "Two 12-residue Ca2+-binding loops", "Short sheet between the loops"]
+- id: dom_zf_c2h2
+  name: C2H2 zinc finger
+  synonyms: ["Classical zinc finger", "Krueppel-type zinc finger"]
+  type: domain
+  criterion: {pfam: [PF00096], expected_names: [zf-C2H2]}
+  metals: [ZN]   # structural/functional ion shown with the domain
+  difficulty: 2
+  description: "About 23-30 residues; a beta-hairpin followed by a helix, with one zinc ion bound by two Cys and two His. Tandem fingers read DNA in the major groove."
+  features: ["beta-beta-alpha", "One Zn2+ (Cys2His2)", "Very small"]
+- id: dom_zf_nuclear_receptor
+  name: Nuclear receptor DNA-binding zinc finger
+  synonyms: ["Zinc finger, C4 type (nuclear receptor)"]
+  type: domain
+  criterion: {pfam: [PF00105], expected_names: [zf-C4]}
+  metals: [ZN]   # structural/functional ion shown with the domain
+  difficulty: 3
+  description: "About 70 residues; two Cys4 zinc modules followed by helices; the first helix binds the DNA major groove; often binds DNA as a dimer."
+  features: ["Two Cys4 zinc sites", "Two perpendicular helices"]
+- id: dom_gata
+  name: GATA zinc finger
+  type: domain
+  criterion: {pfam: [PF00320], expected_names: [GATA]}
+  metals: [ZN]   # structural/functional ion shown with the domain
+  difficulty: 4
+  description: "About 50 residues; one Cys4 zinc site, two irregular hairpins and a helix that binds the GATA motif in the DNA major groove."
+  features: ["One Cys4 zinc site", "Helix plus basic tail contacting DNA"]
+- id: dom_ptb
+  name: PTB/PID domain
+  synonyms: ["Phosphotyrosine-binding domain", "Phosphotyrosine-interaction domain"]
+  type: domain
+  criterion: {pfam: [PF00640], expected_names: [PID]}
+  difficulty: 3
+  description: "PH-like beta sandwich capped by a C-terminal helix; binds NPxY motifs, often but not always phosphorylated."
+  features: ["PH-like fold", "Peptide binds as an extra strand next to the C-terminal helix"]
+
+# ---------------------------------------------------------------- structural motifs (module "motifs")
+# Shown inside their parent protein: the motif residues in secondary-structure colours, `context`
+# residues on either side as a muted, transparent cartoon. Secondary elements come from the
+# deposited struct_conf / struct_sheet records of the mmCIF files already downloaded.
+- id: motif_alpha_helix
+  name: Alpha helix
+  type: structural_motif
+  level: secondary_element
+  criterion: {ss_element: alpha_helix, min_len: 12, max_len: 22, expected_name: "HELX_P class 1"}
+  context: 15
+  difficulty: 1
+  description: "Right-handed helix with 3.6 residues per turn and a rise of 1.5 A per residue; backbone C=O of residue i hydrogen-bonds to N-H of residue i+4."
+  features: ["i -> i+4 backbone hydrogen bonds", "3.6 residues per turn", "Side chains point outwards"]
+- id: motif_beta_strand
+  name: Beta strand
+  type: structural_motif
+  level: secondary_element
+  criterion: {ss_element: beta_strand, min_len: 5, max_len: 10, expected_name: "struct_sheet_range"}
+  context: 15
+  difficulty: 1
+  description: "Nearly fully extended segment (about 3.3 A per residue) that hydrogen-bonds to neighbouring strands to form a beta sheet."
+  features: ["Extended backbone", "Side chains alternate between the two faces", "Pairs with other strands in a sheet"]
+- id: motif_beta_hairpin
+  name: Beta hairpin
+  type: structural_motif
+  level: supersecondary_motif
+  criterion: {ss_element: beta_hairpin, min_len: 4, max_len: 10, max_loop: 5, expected_name: "struct_sheet_order anti-parallel"}
+  context: 10
+  difficulty: 2
+  description: "Two adjacent antiparallel strands joined by a short loop of two to five residues."
+  features: ["Two antiparallel strands", "Short connecting turn"]
+- id: motif_ef_hand
+  name: EF-hand motif
+  type: structural_motif
+  level: supersecondary_motif
+  criterion: {pfam: [PF00036], expected_names: [EF-hand_1]}
+  metals: [CA]
+  context: 15
+  difficulty: 2
+  description: "Helix-loop-helix calcium-binding motif: a 12-residue loop between two roughly perpendicular helices coordinates one Ca2+."
+  features: ["Helix - 12-residue loop - helix", "Ca2+ bound in the loop", "EF-hands usually occur in pairs"]
+- id: motif_hhh
+  name: Helix-hairpin-helix motif
+  synonyms: ["HhH"]
+  type: structural_motif
+  level: supersecondary_motif
+  criterion: {pfam: [PF00633], expected_names: [HHH]}
+  context: 15
+  difficulty: 4
+  description: "Two short helices connected by a tight hairpin; binds the DNA backbone non-specifically through main-chain contacts, often with a metal ion."
+  features: ["Two short helices", "Tight hairpin (often Gly-rich)"]
+- id: motif_hlh
+  name: Helix-loop-helix (HLH) region
+  synonyms: ["HLH dimerisation region"]
+  type: structural_motif
+  level: supersecondary_motif
+  criterion: {pfam: [PF00010], expected_names: [HLH]}
+  context: 10
+  difficulty: 3
+  description: "Two amphipathic helices joined by a loop; HLH proteins dimerise through these helices. In bHLH transcription factors a basic region before helix 1 binds DNA; Id proteins lack it."
+  features: ["Helix 1", "Loop", "Helix 2", "Dimerisation through the helices"]
+
+# ---------------------------------------------------------------- more folds (SCOPe 2.08)
+- {id: fold_three_helical_dna, name: "DNA/RNA-binding three-helical bundle", type: fold, criterion: {scope_fold: a.4, expected_name: "DNA/RNA-binding 3-helical bundle"}, difficulty: 3,
+   description: "Small bundle of three helices in which the second and third form a helix-turn-helix-like unit that contacts nucleic acids.", features: ["Three helices", "Helix 3 often reads the DNA major groove"]}
+- {id: fold_lambda_repressor, name: "Lambda repressor-like DNA-binding fold", type: fold, criterion: {scope_fold: a.35, expected_name: "lambda repressor-like DNA-binding domains"}, difficulty: 4,
+   description: "Small all-alpha DNA-binding fold of about five helices containing a helix-turn-helix unit.", features: ["About five helices", "Helix-turn-helix unit"]}
+- {id: fold_ferritin_like, name: "Ferritin-like four-helix bundle", type: fold, criterion: {scope_fold: a.25, expected_name: "Ferritin-like"}, difficulty: 3,
+   description: "Four long helices in an up-and-down bundle, often holding a di-iron centre between the helices.", features: ["Four long helices", "Metal site inside the bundle in many members"]}
+- {id: fold_cupredoxin, name: "Cupredoxin-like fold", type: fold, criterion: {scope_fold: b.6, expected_name: "Cupredoxin-like"}, difficulty: 3,
+   description: "Greek-key beta barrel/sandwich of about eight strands; many members bind a type 1 copper site.", features: ["Beta sandwich of about eight strands", "Greek-key topology"]}
+- {id: fold_cona_like, name: "Concanavalin A-like lectin/glucanase fold", type: fold, criterion: {scope_fold: b.29, expected_name: "Concanavalin A-like lectins/glucanases"}, difficulty: 3,
+   description: "Large curved beta sandwich of two antiparallel sheets in a jelly-roll arrangement.", features: ["Two large curved sheets", "Jelly-roll connections"]}
+- {id: fold_trypsin_like, name: "Trypsin-like serine protease fold", type: fold, criterion: {scope_fold: b.47, expected_name: "Trypsin-like serine proteases"}, difficulty: 3,
+   description: "Two six-stranded beta barrels packed together; the catalytic His, Asp and Ser lie in the cleft between the barrels.", features: ["Two beta barrels", "Active site between the barrels"]}
+- {id: fold_galactose_binding_like, name: "Galactose-binding domain-like fold", type: fold, criterion: {scope_fold: b.18, expected_name: "Galactose-binding domain-like"}, difficulty: 4,
+   description: "Jelly-roll beta sandwich; members bind carbohydrates and other ligands at loops of one end.", features: ["Beta sandwich", "Jelly-roll topology"]}
+- {id: fold_thioredoxin, name: "Thioredoxin fold", type: fold, criterion: {scope_fold: c.47, expected_name: "Thioredoxin fold"}, difficulty: 2,
+   description: "Central mixed beta sheet (four or five strands) flanked by helices; the CXXC active site sits at the N terminus of the first helix.", features: ["Central mixed sheet", "Helices on both sides", "CXXC at the start of a helix"]}
+- {id: fold_rnase_h_like, name: "Ribonuclease H-like motif fold", type: fold, criterion: {scope_fold: c.55, expected_name: "Ribonuclease H-like motif"}, difficulty: 4,
+   description: "Three-layer alpha/beta/alpha fold with a mixed five-stranded sheet; found in RNase H, integrases, transposases and actin/HSP70 subdomains.", features: ["Mixed five-stranded sheet", "Helices on both faces"]}
+- {id: fold_sam_mtase, name: "SAM-dependent methyltransferase fold", type: fold, criterion: {scope_fold: c.66, expected_name: "S-adenosyl-L-methionine-dependent methyltransferases"}, difficulty: 4,
+   description: "Rossmann-like alpha/beta/alpha sandwich with a seven-stranded sheet that includes an antiparallel seventh strand.", features: ["Seven-stranded sheet", "Antiparallel last strand", "SAM bound at the C-terminal ends of the strands"]}
+- {id: fold_ab_hydrolase, name: "Alpha/beta-hydrolase fold", type: fold, criterion: {scope_fold: c.69, expected_name: "alpha/beta-Hydrolases"}, difficulty: 3,
+   description: "Mostly parallel eight-stranded sheet surrounded by helices; a nucleophile-His-acid catalytic triad, the nucleophile on a sharp 'nucleophile elbow'.", features: ["Eight-stranded mostly parallel sheet", "Nucleophile elbow"]}
+- {id: fold_pbp2, name: "Periplasmic binding protein-like II fold", type: fold, criterion: {scope_fold: c.94, expected_name: "Periplasmic binding protein-like II"}, difficulty: 4,
+   description: "Two alpha/beta lobes connected by crossing segments; the ligand binds in the cleft and the lobes close around it.", features: ["Two alpha/beta lobes", "Ligand-binding cleft between the lobes"]}
+- {id: fold_lysozyme_like, name: "Lysozyme-like fold", type: fold, criterion: {scope_fold: d.2, expected_name: "Lysozyme-like"}, difficulty: 2,
+   description: "Two lobes, one mainly helical and one with a small antiparallel sheet, separated by the substrate-binding cleft.", features: ["Helical lobe and small-sheet lobe", "Deep active-site cleft"]}
+- {id: fold_cystatin_like, name: "Cystatin-like fold", type: fold, criterion: {scope_fold: d.17, expected_name: "Cystatin-like"}, difficulty: 4,
+   description: "A long helix packed onto a curved antiparallel beta sheet that wraps around it.", features: ["One long helix", "Curved antiparallel sheet"]}
+- {id: fold_gfp_like, name: "GFP-like beta can", type: fold, criterion: {scope_fold: d.22, expected_name: "GFP-like"}, difficulty: 2,
+   description: "Eleven-stranded beta barrel ('beta can') with a central helix carrying the chromophore in fluorescent proteins.", features: ["Eleven-stranded barrel", "Central helix inside the barrel"]}
+- {id: fold_pk_like, name: "Protein kinase-like fold", type: fold, criterion: {scope_fold: d.144, expected_name: "Protein kinase-like (PK-like)"}, difficulty: 2,
+   description: "Bilobal fold: a mainly beta N-terminal lobe and a mainly helical C-terminal lobe, with ATP bound between them.", features: ["Two lobes", "ATP cleft"]}
+
+# ---------------------------------------------------------------- more domains (Pfam)
+- {id: dom_ras, name: "Ras-like small GTPase domain", type: domain, criterion: {pfam: [PF00071], expected_names: [Ras]}, difficulty: 2,
+   description: "About 170 residues; a six-stranded mostly parallel sheet surrounded by five helices, with switch I and II loops that change conformation between GTP and GDP states.", features: ["Six-stranded sheet", "P-loop", "Switch I and II"]}
+- {id: dom_rrm, name: "RNA recognition motif (RRM)", type: domain, criterion: {pfam: [PF00076], expected_names: [RRM_1]}, difficulty: 2,
+   description: "About 80-90 residues; a four-stranded antiparallel sheet packed against two helices (beta-alpha-beta-beta-alpha-beta); RNA binds on the sheet surface.", features: ["Four-stranded sheet", "Two helices on one face", "RNP1/RNP2 on the central strands"]}
+- {id: dom_kh, name: "KH domain", type: domain, criterion: {pfam: [PF00013], expected_names: [KH_1]}, difficulty: 3,
+   description: "About 70 residues; three strands and three helices with a GXXG loop that binds single-stranded RNA or DNA.", features: ["Beta-alpha-alpha-beta-beta-alpha (type I)", "GXXG loop"]}
+- {id: dom_dsrbd, name: "Double-stranded RNA-binding domain", type: domain, criterion: {pfam: [PF00035], expected_names: [dsrm]}, difficulty: 3,
+   description: "About 70 residues; alpha-beta-beta-beta-alpha, with the two helices packed on one face of a three-stranded antiparallel sheet; binds the A-form helix of dsRNA.", features: ["Alpha-beta-beta-beta-alpha", "Three-stranded sheet"]}
+- {id: dom_cyclin, name: "Cyclin box fold (N-terminal)", type: domain, criterion: {pfam: [PF00134], expected_names: [Cyclin_N]}, difficulty: 3,
+   description: "A bundle of five helices; cyclins carry two such repeats and bind cyclin-dependent kinases.", features: ["Five helices", "All helical"]}
+- {id: dom_nr_lbd, name: "Nuclear receptor ligand-binding domain", type: domain, criterion: {pfam: [PF00104], expected_names: [Hormone_recep]}, difficulty: 3,
+   description: "About 250 residues; a three-layer helical sandwich of about twelve helices enclosing the ligand pocket; helix 12 forms the coactivator site.", features: ["About 12 helices in three layers", "Internal ligand pocket"]}
+- {id: dom_ptp, name: "Protein tyrosine phosphatase domain", type: domain, criterion: {pfam: [PF00102], expected_names: [Y_phosphatase]}, difficulty: 3,
+   description: "About 280 residues; a central twisted mixed beta sheet surrounded by helices; the CX5R loop at the base of the active-site pocket carries the catalytic Cys.", features: ["Central mixed sheet", "CX5R signature loop", "WPD loop"]}
+- {id: dom_proteasome, name: "Proteasome subunit domain", type: domain, criterion: {pfam: [PF00227], expected_names: [Proteasome]}, difficulty: 4,
+   description: "Four-layer alpha/beta/beta/alpha sandwich: two antiparallel sheets flanked by helices (Ntn-hydrolase fold in beta subunits).", features: ["Two sheets sandwiched between helix layers"]}
+- {id: dom_ubiquitin, name: "Ubiquitin domain", type: domain, criterion: {pfam: [PF00240], expected_names: [ubiquitin]}, difficulty: 1,
+   description: "About 76 residues; a mixed five-stranded sheet wrapped around one helix (beta-grasp fold).", features: ["Beta-grasp", "Hydrophobic patch around Ile44 in ubiquitin"]}
+- {id: dom_14_3_3, name: "14-3-3 protein", type: domain, criterion: {pfam: [PF00244], expected_names: [14-3-3]}, difficulty: 3,
+   description: "About 230 residues of nine antiparallel helices forming an L-shaped monomer; dimers form a cup that binds phosphoserine/threonine peptides.", features: ["Nine helices", "Phosphopeptide groove"]}
+- {id: dom_myb, name: "Myb/SANT DNA-binding domain", type: domain, criterion: {pfam: [PF00249], expected_names: [Myb_DNA-binding]}, difficulty: 3,
+   description: "About 50 residues; three helices with regularly spaced tryptophans in the core; helix 3 recognises DNA.", features: ["Three helices", "Tryptophan core"]}
+- {id: dom_forkhead, name: "Forkhead (winged helix) domain", type: domain, criterion: {pfam: [PF00250], expected_names: [Forkhead]}, difficulty: 3,
+   description: "About 100 residues; three helices, a small three-stranded sheet and two 'wing' loops; helix 3 binds the DNA major groove.", features: ["Winged helix", "Three helices plus small sheet"]}
+- {id: dom_csd, name: "Cold-shock domain", type: domain, criterion: {pfam: [PF00313], expected_names: [CSD]}, difficulty: 3,
+   description: "About 70 residues; a five-stranded beta barrel (OB fold) that binds single-stranded nucleic acids.", features: ["Five-stranded barrel", "RNP motifs on the surface"]}
+- {id: dom_lim, name: "LIM domain", type: domain, criterion: {pfam: [PF00412], expected_names: [LIM]}, metals: [ZN], difficulty: 4,
+   description: "About 55 residues; two zinc fingers in tandem, each binding one Zn2+; a protein-interaction module.", features: ["Two zinc sites", "Small"]}
+- {id: dom_spectrin, name: "Spectrin repeat", type: domain, criterion: {pfam: [PF00435], expected_names: [Spectrin]}, difficulty: 3,
+   description: "About 106 residues forming a left-handed antiparallel three-helix coiled-coil bundle.", features: ["Three long helices", "Antiparallel bundle"]}
+- {id: dom_pp2c, name: "PP2C phosphatase domain", type: domain, criterion: {pfam: [PF00481], expected_names: [PP2C]}, difficulty: 4,
+   description: "A central beta sandwich of two antiparallel sheets flanked by helices, with a binuclear metal centre in the active site.", features: ["Beta sandwich core", "Metal centre"]}
+- {id: dom_hmg, name: "HMG box", type: domain, criterion: {pfam: [PF00505], expected_names: [HMG_box]}, difficulty: 3,
+   description: "About 75 residues; three helices arranged in an L shape that binds the DNA minor groove and bends DNA.", features: ["L-shaped", "Three helices"]}
+- {id: dom_tpr, name: "Tetratricopeptide repeat (TPR) domain", type: repeat_domain, criterion: {pfam: [PF13424], expected_names: [TPR_12], repeat: {min_copies: 3, max_gap: 15}}, difficulty: 3,
+   description: "Repeats of 34 residues, each a helix-turn-helix; stacked repeats form a right-handed superhelix with a groove for peptides.", features: ["Helix pairs", "34-residue repeats"]}
+- {id: dom_btb, name: "BTB/POZ domain", type: domain, criterion: {pfam: [PF00651], expected_names: [BTB]}, difficulty: 4,
+   description: "About 120 residues; a cluster of helices capped by a short sheet; often mediates dimerisation and binds Cullin-3.", features: ["Helical core", "Small sheet"]}
+- {id: dom_discoidin, name: "Discoidin (F5/8 type C) domain", type: domain, criterion: {pfam: [PF00754], expected_names: [F5_F8_type_C]}, difficulty: 4,
+   description: "About 150 residues; a distorted jelly-roll beta barrel with spikes at one end that bind membranes or carbohydrates.", features: ["Jelly-roll barrel", "Binding loops at one end"]}
+- {id: dom_vwa, name: "von Willebrand factor A domain", type: domain, criterion: {pfam: [PF00092], expected_names: [VWA]}, difficulty: 3,
+   description: "About 200 residues; a Rossmann-like alpha/beta fold with a central mostly parallel sheet; many bind ligands through a metal ion-dependent adhesion site (MIDAS).", features: ["Central parallel sheet", "MIDAS motif"]}
+- {id: dom_ctld, name: "C-type lectin domain", type: domain, criterion: {pfam: [PF00059], expected_names: [Lectin_C]}, difficulty: 3,
+   description: "About 120 residues; two helices and two antiparallel sheets with a long loop region; classical members bind sugars in a Ca2+-dependent way.", features: ["Two helices", "Long loop region", "Disulfide bonds"]}
+- {id: dom_sushi, name: "Sushi/CCP domain", synonyms: ["Complement control protein module"], type: domain, criterion: {pfam: [PF00084], expected_names: [Sushi]}, difficulty: 4,
+   description: "About 60 residues; a beta sandwich held by two disulfide bonds; tandem copies form rod-like arrays in complement regulators.", features: ["Small beta sandwich", "Two disulfides"]}
+- {id: dom_egf, name: "EGF-like domain", type: domain, criterion: {pfam: [PF00008], expected_names: [EGF]}, difficulty: 3,
+   description: "About 40 residues stabilised by three disulfide bonds, with a two-stranded beta sheet as the main element.", features: ["Three disulfides", "Two-stranded sheet", "Very small"]}
+- {id: dom_cadherin, name: "Cadherin domain", type: domain, criterion: {pfam: [PF00028], expected_names: [Cadherin]}, difficulty: 3,
+   description: "About 110 residues; a seven-stranded Greek-key beta sandwich resembling Ig domains; Ca2+ binds between consecutive domains.", features: ["Seven-stranded sandwich", "Ca2+ sites between domains"]}
+- {id: dom_kringle, name: "Kringle domain", type: domain, criterion: {pfam: [PF00051], expected_names: [Kringle]}, difficulty: 4,
+   description: "About 80 residues folded into a large loop structure held by three disulfide bonds; little regular secondary structure.", features: ["Three disulfides", "Mostly loops"]}
+- {id: dom_trypsin, name: "Trypsin-like serine protease domain", type: domain, criterion: {pfam: [PF00089], expected_names: [Trypsin]}, difficulty: 2,
+   description: "About 230 residues; two six-stranded beta barrels with the His-Asp-Ser catalytic triad at their junction.", features: ["Two barrels", "Catalytic triad between the barrels"]}
+- {id: dom_thioredoxin, name: "Thioredoxin domain", type: domain, criterion: {pfam: [PF00085], expected_names: [Thioredoxin]}, difficulty: 2,
+   description: "About 105 residues; a five-stranded sheet surrounded by four helices, with the CGPC active site at the start of helix 1.", features: ["Thioredoxin fold", "CXXC active site"]}
+- {id: dom_histone, name: "Histone fold", type: domain, criterion: {pfam: [PF00125], expected_names: [Histone]}, difficulty: 2,
+   description: "Three helices (a long central helix flanked by two short ones) connected by loops; histones pair head-to-tail through this fold.", features: ["Three helices", "Long central helix"]}
+- {id: dom_gst_n, name: "Glutathione S-transferase N-terminal domain", type: domain, criterion: {pfam: [PF02798], expected_names: [GST_N]}, difficulty: 4,
+   description: "Thioredoxin-like beta-alpha-beta-alpha-beta-beta-alpha domain that binds glutathione.", features: ["Thioredoxin-like", "Glutathione site"]}

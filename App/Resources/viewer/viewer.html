@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src blob:; connect-src data:">
+<title>ProteinQuiz viewer</title>
+<link rel="stylesheet" href="molstar/molstar.css">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  #app { position: absolute; inset: 0; }
+  /* Hide every Mol* control: the app supplies its own, and nothing may reveal the answer. */
+  .msp-layout-region:not(.msp-layout-main), .msp-viewport-controls, .msp-highlight-info,
+  .msp-log, .msp-sequence, .msp-left-panel-controls, .msp-toast-container { display: none !important; }
+  #msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+         font: 13px -apple-system, sans-serif; color: #888; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="msg">Loading viewer...</div>
+<script src="molstar/molstar.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

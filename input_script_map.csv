@@ -1,0 +1,24 @@
+Input,Script
+tools/curation/amino_acids.yaml,tools/pipeline/amino_acids.py
+PubChem PUG-REST and PUG-View records (input/databases/pubchem),tools/pipeline/amino_acids.py
+input/others/literature/pubmed_16597822_25808204_abstracts_20261218.txt,tools/pipeline/amino_acids.py
+SIFTS flat files (input/databases/sifts),tools/pipeline/fetch_reference_data.py
+SCOPe 2.08 parseable files (input/databases/scope),tools/pipeline/fetch_reference_data.py
+wwPDB resolu.idx and pdb_entry_type.txt (input/databases/wwpdb),tools/pipeline/fetch_reference_data.py
+Mol* 5.14.0 npm tarball,tools/fetch_molstar.sh
+tools/curation/structure_concepts.yaml,tools/pipeline/select_representatives.py
+SIFTS pdb_pfam_mapping.tsv.gz,tools/pipeline/select_representatives.py
+SCOPe 2.08 dir.cla/dir.des/ASTRAL 40,tools/pipeline/select_representatives.py
+CATH v4.4 cath-domain-list.txt and cath-names.txt,tools/pipeline/select_representatives.py
+wwPDB resolu.idx and pdb_entry_type.txt,tools/pipeline/select_representatives.py
+RCSB mmCIF files (input/structures/mmcif),tools/pipeline/extract_structures.py
+PDBe API /mappings/cath,tools/pipeline/extract_structures.py
+PDBe API /mappings/pfam /mappings/scop /mappings/cath,tools/pipeline/annotate_and_confusability.py
+CATH v4.4 cath-domain-boundaries-seqreschopping.txt,tools/pipeline/annotate_and_confusability.py
+tables representatives/rep_annotations/confusable_pairs/amino_acids,tools/pipeline/export_content.py
+output/content/proteinquiz_content.sqlite,tools/tests/test_question_bank.py
+tools/pipeline/*.py and tools/curation/*.yaml,tools/Snakefile
+output/content (content database and files),tools/build_app.sh
+App/Resources/viewer and output/content/structures,tools/viewer_snapshot.py
+tools/curation/sequence_motifs.yaml and fundamentals.yaml,tools/pipeline/text_content.py
+PubMed efetch/esummary (input/databases/pubmed),tools/pipeline/text_content.py

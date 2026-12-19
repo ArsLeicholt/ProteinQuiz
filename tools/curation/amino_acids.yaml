@@ -1,0 +1,85 @@
+# ProteinQuiz amino acid curation file.
+#
+# Only names, codes, the PubChem query name and teaching labels are written here by hand.
+# Everything else is derived by tools/pipeline/amino_acids.py from authoritative records:
+#   CID, formula, SMILES, InChIKey, IUPAC name    <- PubChem PUG-REST (looked up by name)
+#   stereocentres and CIP labels                  <- RDKit from the PubChem isomeric SMILES
+#   codons                                        <- NCBI translation table 1 (Biopython)
+#   hydropathy                                    <- Kyte & Doolittle 1982 (Biopython ProtParamData.kd)
+#   side-chain pKa                                <- pka_sources below (values read from the cited abstracts)
+#   net charge at a given pH                      <- Henderson-Hasselbalch from those pKa values
+#
+# Labels ("classes") are multi-label on purpose: Tyr is aromatic AND polar, His is aromatic
+# AND basic. Quiz generation never uses an amino acid as a distractor for a property it has.
+#
+# expected_alpha_cip: the CIP label the L-enantiomer must have at C-alpha (checked by RDKit).
+# It is S for all L-amino acids except Cys and Sec (R: the S/Se atom raises the side chain's
+# CIP priority above the carboxyl group); Gly has no stereocentre.
+
+dataset_version: "0.1.0"
+
+pka_sources:
+  thurlkill2006:
+    citation: "Thurlkill RL, Grimsley GR, Scholtz JM, Pace CN (2006) pK values of the ionizable groups of proteins. Protein Sci 15:1214-1218."
+    pmid: "16597822"
+    doi: "10.1110/ps.051840806"
+    conditions: "alanine pentapeptides with blocked termini, potentiometric titration, 0.1 M KCl, 25 C"
+    evidence_file: "input/others/literature/pubmed_16597822_25808204_abstracts_20261218.txt"
+    values: {alpha_carboxyl: 3.67, D: 3.67, E: 4.25, H: 6.54, alpha_amino: 8.00, C: 8.55, Y: 9.84, K: 10.40}
+  fitch2015:
+    citation: "Fitch CA, Platzer G, Okon M, Garcia-Moreno BE, McIntosh LP (2015) Arginine: its pKa value revisited. Protein Sci 24:752-761."
+    pmid: "25808204"
+    doi: "10.1002/pro.2647"
+    conditions: "potentiometry and NMR; intrinsic pKa of the guanidinium group"
+    evidence_file: "input/others/literature/pubmed_16597822_25808204_abstracts_20261218.txt"
+    values: {R: 13.8}
+    note: "Textbooks often give ~12.5; ProteinQuiz teaches 13.8 and mentions the older value."
+
+amino_acids:
+  - {id: ala, name: Alanine,        one: A, three: Ala, query: "L-alanine",        expected_alpha_cip: S, standard: true,
+     classes: [nonpolar, aliphatic, small]}
+  - {id: arg, name: Arginine,       one: R, three: Arg, query: "L-arginine",       expected_alpha_cip: S, standard: true,
+     classes: [polar, basic, positively_charged], ionizable: {group: guanidinium, type: base, source: fitch2015}}
+  - {id: asn, name: Asparagine,     one: N, three: Asn, query: "L-asparagine",     expected_alpha_cip: S, standard: true,
+     classes: [polar, uncharged_polar, amide]}
+  - {id: asp, name: Aspartate,      one: D, three: Asp, query: "L-aspartic acid",  expected_alpha_cip: S, standard: true,
+     alt_names: ["Aspartic acid"],
+     classes: [polar, acidic, negatively_charged], ionizable: {group: beta-carboxyl, type: acid, source: thurlkill2006}}
+  - {id: cys, name: Cysteine,       one: C, three: Cys, query: "L-cysteine",       expected_alpha_cip: R, standard: true,
+     classes: [polar, sulfur_containing, small], ionizable: {group: thiol, type: acid, source: thurlkill2006}}
+  - {id: gln, name: Glutamine,      one: Q, three: Gln, query: "L-glutamine",      expected_alpha_cip: S, standard: true,
+     classes: [polar, uncharged_polar, amide]}
+  - {id: glu, name: Glutamate,      one: E, three: Glu, query: "L-glutamic acid",  expected_alpha_cip: S, standard: true,
+     alt_names: ["Glutamic acid"],
+     classes: [polar, acidic, negatively_charged], ionizable: {group: gamma-carboxyl, type: acid, source: thurlkill2006}}
+  - {id: gly, name: Glycine,        one: G, three: Gly, query: "glycine",          expected_alpha_cip: none, standard: true,
+     classes: [small, achiral]}
+  - {id: his, name: Histidine,      one: H, three: His, query: "L-histidine",      expected_alpha_cip: S, standard: true,
+     classes: [polar, basic, aromatic], ionizable: {group: imidazole, type: base, source: thurlkill2006}}
+  - {id: ile, name: Isoleucine,     one: I, three: Ile, query: "L-isoleucine",     expected_alpha_cip: S, standard: true,
+     classes: [nonpolar, aliphatic, branched_chain, two_stereocentres]}
+  - {id: leu, name: Leucine,        one: L, three: Leu, query: "L-leucine",        expected_alpha_cip: S, standard: true,
+     classes: [nonpolar, aliphatic, branched_chain]}
+  - {id: lys, name: Lysine,         one: K, three: Lys, query: "L-lysine",         expected_alpha_cip: S, standard: true,
+     classes: [polar, basic, positively_charged], ionizable: {group: epsilon-amino, type: base, source: thurlkill2006}}
+  - {id: met, name: Methionine,     one: M, three: Met, query: "L-methionine",     expected_alpha_cip: S, standard: true,
+     classes: [nonpolar, sulfur_containing]}
+  - {id: phe, name: Phenylalanine,  one: F, three: Phe, query: "L-phenylalanine",  expected_alpha_cip: S, standard: true,
+     classes: [nonpolar, aromatic]}
+  - {id: pro, name: Proline,        one: P, three: Pro, query: "L-proline",        expected_alpha_cip: S, standard: true,
+     classes: [nonpolar, cyclic, imino_acid]}
+  - {id: ser, name: Serine,         one: S, three: Ser, query: "L-serine",         expected_alpha_cip: S, standard: true,
+     classes: [polar, uncharged_polar, hydroxyl, small]}
+  - {id: thr, name: Threonine,      one: T, three: Thr, query: "L-threonine",      expected_alpha_cip: S, standard: true,
+     classes: [polar, uncharged_polar, hydroxyl, two_stereocentres]}
+  - {id: trp, name: Tryptophan,     one: W, three: Trp, query: "L-tryptophan",     expected_alpha_cip: S, standard: true,
+     classes: [nonpolar, aromatic]}
+  - {id: tyr, name: Tyrosine,       one: Y, three: Tyr, query: "L-tyrosine",       expected_alpha_cip: S, standard: true,
+     classes: [polar, aromatic, hydroxyl], ionizable: {group: phenol, type: acid, source: thurlkill2006}}
+  - {id: val, name: Valine,         one: V, three: Val, query: "L-valine",         expected_alpha_cip: S, standard: true,
+     classes: [nonpolar, aliphatic, branched_chain]}
+  # Advanced content. Not encoded by NCBI table 1 sense codons: recoded stop codons.
+  - {id: sec, name: Selenocysteine, one: U, three: Sec, query: "L-selenocysteine", expected_alpha_cip: R, standard: false,
+     classes: [selenium_containing], recoding: "UGA recoded in the presence of a SECIS element"}
+  - {id: pyl, name: Pyrrolysine,    one: O, three: Pyl, query: "L-pyrrolysine",     expected_alpha_cip: S, standard: false,
+     classes: [lysine_derivative], recoding: "UAG recoded in some archaea and bacteria (PylRS/tRNAPyl)"}

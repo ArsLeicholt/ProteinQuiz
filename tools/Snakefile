@@ -1,0 +1,55 @@
+# ProteinQuiz data pipeline. Run from the project root:
+#   .venv/bin/snakemake -s tools/Snakefile -c1            (rebuild what is out of date)
+#   .venv/bin/snakemake -s tools/Snakefile -c1 -n         (dry run)
+# Every step writes a stamp in output/stamps/ so Snakemake can track steps whose real
+# output is a set of database tables. Real data files are never declared as outputs, because
+# Snakemake deletes declared outputs before re-running a job.
+PY = ".venv/bin/python"
+P = "tools/pipeline/"
+C = "tools/curation/"
+S = "output/stamps/"
+
+rule all:
+    input: S + "tests.ok"
+
+rule fetch_reference_data:
+    input: P + "fetch_reference_data.py"
+    output: S + "reference_data.ok"
+    shell: "{PY} {input} && touch {output}"
+
+rule amino_acids:
+    input: P + "amino_acids.py", P + "common.py", C + "amino_acids.yaml"
+    output: S + "amino_acids.ok"
+    shell: "{PY} {P}amino_acids.py && touch {output}"
+
+rule select_representatives:
+    input: P + "select_representatives.py", C + "structure_concepts.yaml", S + "reference_data.ok"
+    output: S + "select.ok"
+    shell: "{PY} {P}select_representatives.py && touch {output}"
+
+rule extract_structures:
+    input: P + "extract_structures.py", C + "structure_concepts.yaml", S + "select.ok"
+    output: S + "extract.ok"
+    shell: "{PY} {P}extract_structures.py && touch {output}"
+
+rule annotate:
+    input: P + "annotate_and_confusability.py", S + "extract.ok"
+    output: S + "annotate.ok"
+    shell: "{PY} {P}annotate_and_confusability.py && touch {output}"
+
+rule text_content:
+    input: P + "text_content.py", C + "sequence_motifs.yaml", C + "fundamentals.yaml"
+    output: S + "text_content.ok"
+    shell: "{PY} {P}text_content.py && touch {output}"
+
+rule export_content:
+    input: P + "export_content.py", S + "annotate.ok", S + "amino_acids.ok", S + "text_content.ok"
+    # Only the stamp is declared: Snakemake deletes declared outputs before a job runs, and the
+    # content database must never be deleted (export_content.py archives the previous copy).
+    output: S + "export.ok"
+    shell: "{PY} {P}export_content.py && touch {output}"
+
+rule tests:
+    input: "tools/tests/test_question_bank.py", S + "export.ok"
+    output: S + "tests.ok"
+    shell: "{PY} -m pytest tools/tests -q && touch {output}"

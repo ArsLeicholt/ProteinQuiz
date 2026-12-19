@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use ProteinQuiz, please cite it as below, and cite the data sources listed in the README."
+title: "ProteinQuiz: a macOS app for learning protein structure"
+type: software
+authors:
+  - name: "ProteinQuiz contributors"
+version: 0.1.0
+license: MIT
+notes: "Content (texts, question bank, derived data) is CC BY 4.0; see the README."
+repository-code: "https://github.com/ArsLeicholt/ProteinQuiz"

@@ -1,0 +1,20 @@
+# Levels of protein structure. Definitions follow the IUPAC-IUB Commission on Biochemical
+# Nomenclature (the citation is looked up and checked in PubMed by tools/pipeline/text_content.py).
+dataset_version: "0.1.0"
+text_status: author_draft
+source_query: 'Abbreviations and symbols conformation polypeptide chains[ti] AND 1970[dp] AND Biochemistry[ta]'
+source_title_words: ["conformation", "polypeptide"]
+levels: ["Primary structure", "Secondary structure", "Tertiary structure", "Quaternary structure"]
+statements:
+  - {level: "Primary structure", text: "The amino acid sequence of a polypeptide chain."}
+  - {level: "Primary structure", text: "Read from the N terminus to the C terminus, e.g. M-K-T-A-Y-I-A-K."}
+  - {level: "Primary structure", text: "Changed by a point mutation that replaces one residue with another."}
+  - {level: "Secondary structure", text: "Local backbone conformations stabilised by backbone hydrogen bonds, such as alpha helices and beta strands."}
+  - {level: "Secondary structure", text: "Described by the backbone dihedral angles phi and psi of consecutive residues."}
+  - {level: "Secondary structure", text: "The i -> i+4 hydrogen-bond pattern of an alpha helix."}
+  - {level: "Tertiary structure", text: "The three-dimensional arrangement of all atoms of one polypeptide chain."}
+  - {level: "Tertiary structure", text: "The packing of helices and sheets of one chain around a hydrophobic core."}
+  - {level: "Tertiary structure", text: "The fold of a single-chain protein such as myoglobin."}
+  - {level: "Quaternary structure", text: "The arrangement of several polypeptide chains (subunits) in a complex."}
+  - {level: "Quaternary structure", text: "Haemoglobin as an alpha2-beta2 tetramer."}
+  - {level: "Quaternary structure", text: "The subunit interfaces of a homodimer."}

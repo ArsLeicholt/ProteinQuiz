@@ -1,0 +1,75 @@
+# Sequence motifs. The pattern notation is ProteinQuiz's (single-letter code; x = any residue;
+# [ST] = either; {P} = not P; -COOH = protein C terminus). A motif is source_verified only when
+# the cited PubMed abstract contains a sentence matching `evidence` (stored with the item).
+# Evidence strings are kept to a few words: they only locate the supporting sentence.
+# Notes (`note`) are ProteinQuiz author drafts: only the pattern is backed by the evidence sentence.
+# Pattern texts are not copied from PROSITE (licence: non-commercial, no derivatives).
+dataset_version: "0.1.0"
+text_status: author_draft
+motifs:
+  - id: seq_walker_a
+    name: Walker A (P-loop)
+    pattern: "G-x(4)-G-K-[ST]"
+    pmid: "11243796"
+    evidence: "GX\\(4\\)GKT"
+    note: "Binds the phosphates of ATP/GTP; the Lys contacts the beta and gamma phosphates. Many proteins with this pattern do not bind nucleotides."
+  - id: seq_rgd
+    name: RGD cell-attachment motif
+    pattern: "R-G-D"
+    pmid: "6237366"
+    evidence: "Arg-Gly-Asp"
+    note: "Recognised by several integrins in fibronectin and other matrix proteins; flanking residues and conformation modulate binding, and many RGD tripeptides are not functional."
+  - id: seq_kdel
+    name: KDEL ER-retention signal
+    pattern: "K-D-E-L-COOH"
+    pmid: "3545499"
+    evidence: "Lys-Asp-Glu-Leu|KDEL"
+    note: "C-terminal tetrapeptide recognised by the KDEL receptor, which returns escaped soluble ER proteins from the Golgi; variants such as HDEL occur."
+  - id: seq_pts1
+    name: PTS1 peroxisomal targeting signal
+    pattern: "S-K-L-COOH"
+    pmid: "22546606"
+    evidence: "PTS1 tripeptide"
+    note: "C-terminal tripeptide bound by the receptor Pex5; many non-canonical variants exist (e.g. catalases use a different sequence)."
+  - id: seq_sequon
+    name: N-glycosylation sequon
+    pattern: "N-{P}-[ST]"
+    pmid: "34354228"
+    evidence: "Pro is strictly excluded"
+    note: "x = any residue except Pro. Necessary but not sufficient: many sequons are not glycosylated (accessibility, folding, compartment)."
+  - id: seq_caax
+    name: CaaX prenylation motif
+    pattern: "C-a-a-X-COOH"
+    pmid: "24014765"
+    evidence: "two aliphatic amino acids"
+    note: "a = aliphatic residue, X = variable residue. The X residue influences farnesyl versus geranylgeranyl transfer; after prenylation the aaX tripeptide is usually removed and the Cys methylated."
+  - id: seq_hrd
+    name: Protein kinase HRD motif
+    pattern: "H-R-D"
+    pmid: "40216017"
+    evidence: "HRD catalytic motif"
+    note: "Catalytic loop of protein kinases; the Asp acts as the catalytic base. Some kinases have variants (e.g. HCD, HLD)."
+  - id: seq_dfg
+    name: Protein kinase DFG motif
+    pattern: "D-F-G"
+    pmid: "38324213"
+    evidence: "Asp-Phe-Gly \\(DFG\\) motif"
+    note: "Start of the activation loop. The Asp coordinates Mg2+ for ATP; 'DFG-in' and 'DFG-out' conformations distinguish active and some inactive states and inhibitor types."
+  - id: seq_pxxp
+    name: SH3-binding proline-rich motif
+    pattern: "P-x-x-P"
+    pmid: "15784259"
+    evidence: "proline-rich sequences \\(PxxP\\)"
+    note: "Core of class I (R/KxxPxxP) and class II (PxxPxR/K) SH3 ligands, which bind as a polyproline II helix; PxxP alone is very common and not sufficient."
+  - id: seq_cxxc
+    name: CXXC redox motif
+    pattern: "C-x-x-C"
+    pmid: "42253318"
+    evidence: "CXXC catalytic motif"
+    note: "Active site of thioredoxin-fold oxidoreductases (e.g. CGPC in thioredoxin); the same pattern also forms metal-binding sites, so context matters."
+  - id: seq_walker_b
+    name: Walker B motif
+    pattern: "h-h-h-h-D"
+    pmid: ""
+    evidence: ""
+    note: "Pending: no abstract with a defining sentence found yet."

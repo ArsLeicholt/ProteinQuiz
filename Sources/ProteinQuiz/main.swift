@@ -1,0 +1,3 @@
+import ProteinQuizUI
+
+ProteinQuizMain.run()
